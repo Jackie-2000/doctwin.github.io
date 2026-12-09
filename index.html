@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocTwin: A Paired, Factorized Dataset for Generative Document Forgery Detection</title>
+<meta name="description" content="DocTwin is a paired, factorized dataset for generative document forgery: 27,314 forgeries, each the twin of a real page, from two generators, three attack scopes and six corpora, with one evaluation harness for vision detectors and MLLMs.">
+<meta name="keywords" content="DocTwin, document forgery, image forensics, tampered text, generative AI, MLLM, benchmark, dataset">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DocTwin: can you catch a forgery that differs from the real page only by the edit?">
+<meta property="og:description" content="A paired, factorized dataset for generative document forgery detection: 43,365 images, 27,314 forgeries with their genuine twins, two generators, three attack scopes, six corpora.">
+<meta property="og:url" content="https://jackie-2000.github.io/doctwin.github.io/">
+<meta property="og:image" content="https://jackie-2000.github.io/doctwin.github.io/assets/teaser.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://jackie-2000.github.io/doctwin.github.io/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>try{const t=localStorage.getItem('dt-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script src="app.js" defer></script>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">DocTwin</a>
+    <div class="links">
+      <a href="#twins">Twins</a>
+      <a href="#dataset">Dataset</a>
+      <a href="#models">One page</a>
+      <a href="#results">Results</a>
+      <a href="#training">Training</a>
+      <a href="#code">Code</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+    <button class="theme-btn" id="theme" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1>DocTwin</h1>
+      <p class="tagline">A forged page that differs from the real one only by the edit. Can your detector tell?</p>
+      <p class="sub">A paired, factorized dataset for generative document forgery: <b>27,314 forgeries</b>, each stored with its genuine twin, from two generators, three attack scopes and six public corpora.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://arxiv.org/pdf/XXXX.XXXXX" target="_blank" rel="noopener">Paper</a>
+        <a class="btn" href="https://arxiv.org/abs/XXXX.XXXXX" target="_blank" rel="noopener">arXiv</a>
+        <a class="btn" href="https://github.com/UCSB-AI/DocTwin" target="_blank" rel="noopener">Code</a>
+        <a class="btn" href="https://huggingface.co/datasets/rippleripple/DocTwin" target="_blank" rel="noopener">Dataset</a>
+      </div>
+      <div class="authors">
+        <a href="https://jackie-2000.github.io/" target="_blank" rel="noopener">Qianqi Yan</a><sup>1</sup>, Richard Y. Chen<sup>2</sup>, Chi Zhang<sup>2</sup>, Daniel Cociorva<sup>2</sup>,
+        <a href="https://eric-xw.github.io/" target="_blank" rel="noopener">Xin Eric Wang</a><sup>1</sup>
+        <div class="affil"><sup>1</sup>University of California, Santa Barbara &nbsp; <sup>2</sup>Amazon</div>
+      </div>
+    </div>
+
+    <div class="stage" id="player" aria-label="How a twin forgery is made">
+      <div class="stage-top">
+        <span class="mono dim" id="player-meta"></span>
+        <div class="player-controls">
+          <button type="button" class="icon-btn" id="player-prev" aria-label="Previous scope">‹</button>
+          <div class="player-dots" id="player-dots" role="tablist" aria-label="Choose an attack scope"></div>
+          <button type="button" class="icon-btn" id="player-next" aria-label="Next scope">›</button>
+          <button type="button" class="icon-btn" id="player-pause" aria-label="Pause autoplay">❚❚</button>
+        </div>
+      </div>
+      <div class="plan mono" id="player-plan"></div>
+      <div class="pages">
+        <div class="page-col"><div class="stage-lbl mono dim">genuine twin</div><div class="doc" id="doc-real"></div></div>
+        <div class="page-col"><div class="stage-lbl mono dim" id="doc-fake-lbl">forgery</div><div class="doc" id="doc-fake"></div></div>
+      </div>
+      <div class="stage-status mono" id="player-status" aria-live="polite"></div>
+      <div class="stage-foot mono">Schematic of the invoice in the paper's Figure 1 (a DocILE test page). Field names and values are from its frozen plans; grey bars stand for the rest of the page.</div>
+    </div>
+  </div>
+  <a class="scroll-cue" href="#twins"><span>Why twins</span><i></i></a>
+</header>
+
+<!-- ============ 01 TWINS ============ -->
+<section id="twins" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="num mono">01</div>
+      <h2>Compare a forgery with its twin, and only the edit is left to find.</h2>
+      <p class="lead">A generative editor rewrites a date, a total or a name in the page's own font and leaves every other pixel untouched. If forged and genuine pages come from different sources, resolutions or compressions, a model can win by noticing that instead.</p>
+    </div>
+    <div class="compare reveal">
+      <div class="crow chead mono"><span>Negative</span><span>Differs by</span><span>What a high score can mean</span></div>
+      <div class="crow">
+        <span><b>Genuine pages from elsewhere</b></span>
+        <span class="big">source</span>
+        <span>The model may have learned which corpus, camera or compression a page came from, not whether it was edited.</span>
+      </div>
+      <div class="crow">
+        <span><b>The untouched original of a regenerated page</b></span>
+        <span class="big">resize</span>
+        <span>A test that knows nothing about forgery wins outright: scoring F1 forgeries against untouched pages takes a no-model resize test from AUC 0.510 to 1.000.</span>
+      </div>
+      <div class="crow ours">
+        <span><b>DocTwin twin</b><br><span class="dim">same page, same resize</span></span>
+        <span class="big">the edit</span>
+        <span>Each forgery is ranked against a genuine page that differs from it only inside the edit. A spliced forgery is bit-identical to its source outside the crop, so its mask is exact by construction.</span>
+      </div>
+    </div>
+
+    <div class="steps reveal">
+      <div class="step"><div class="mono dim">paired</div><h3>Every forgery has a twin</h3><p>The untouched original for spliced fields; the original passed through the same resize for a regenerated page.</p></div>
+      <div class="step"><div class="mono dim">factorized</div><h3>Plans are frozen</h3><p>A plan fixes the field, the new value and the seed. Two generators render the same plans, so a generator swap stays a generator swap.</p></div>
+      <div class="step"><div class="mono dim">varied</div><h3>Three attack scopes</h3><p>Splice one field, splice two to four semantically consistent fields, or regenerate the whole page.</p></div>
+      <div class="step"><div class="mono dim">trainable</div><h3>A training set built the same way</h3><p>DocTwin-Train comes from the corpora's training splits, with FLUX.2-klein only, so Qwen-Image-Edit stays held out.</p></div>
+    </div>
+    <figure class="fig wide reveal">
+      <a href="assets/diagram.png" target="_blank" rel="noopener"><img src="assets/diagram.png" width="1168" height="1061" style="width:min(100%, 680px)" alt="How a DocTwin forgery is made: what changes is written once and frozen; only how the pixels are made varies." loading="lazy"></a>
+      <figcaption>Everything that decides <i>what</i> changes is written once and frozen; only <i>how the pixels are made</i> varies. Every render is read back by OCR and kept only if it shows the planned value.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 02 DATASET ============ -->
+<section id="dataset" class="sec alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="num mono">02</div>
+      <h2>Two generators, three scopes, six corpora.</h2>
+      <p class="lead">Receipts (CORD, SROIE, WildReceipt), business documents (DocILE), filled-in forms in seven languages (XFUND), and patent and datasheet pages (Ghega). The edited fields cover amounts, dates, identifiers, names, addresses and free text.</p>
+    </div>
+
+    <div class="stats reveal">
+      <div><div class="v" data-count="43365">0</div><div class="l">images, forgeries and their genuine twins</div></div>
+      <div><div class="v" data-count="27314">0</div><div class="l">forgeries</div></div>
+      <div><div class="v" data-count="7624">0</div><div class="l">test images in DocTwin-Bench</div></div>
+      <div><div class="v" data-count="35741">0</div><div class="l">train and validation images in DocTwin-Train</div></div>
+    </div>
+
+    <div class="explorer reveal">
+      <div class="explorer-tabs" role="tablist" aria-label="Attack scopes" id="scope-tabs"></div>
+      <div class="explorer-panel" id="scope-panel" role="tabpanel" tabindex="0"></div>
+    </div>
+
+    <details class="tables reveal">
+      <summary>Full statistics table</summary>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Set</th><th>Pages</th><th>F2</th><th>F3</th><th>F1</th><th>Genuine (orig.)</th><th>Genuine (resized)</th><th>Images</th></tr></thead>
+          <tbody>
+            <tr><td>DocTwin-Bench (test)</td><td>1,349</td><td>2,462</td><td>1,948</td><td>1,205</td><td>1,290</td><td>719</td><td>7,624</td></tr>
+            <tr><td>&nbsp;&nbsp;FLUX.2-klein</td><td></td><td>1,243</td><td>975</td><td>580</td><td></td><td></td><td></td></tr>
+            <tr><td>&nbsp;&nbsp;Qwen-Image-Edit</td><td></td><td>1,219</td><td>973</td><td>625</td><td></td><td></td><td></td></tr>
+            <tr><td>DocTwin-Train (train)</td><td>8,139</td><td>8,019</td><td>6,968</td><td>4,449</td><td>8,130</td><td>4,449</td><td>32,015</td></tr>
+            <tr><td>DocTwin-Train (val.)</td><td>944</td><td>928</td><td>814</td><td>521</td><td>942</td><td>521</td><td>3,726</td></tr>
+            <tr><td><b>All</b></td><td><b>10,432</b></td><td><b>11,409</b></td><td><b>9,730</b></td><td><b>6,175</b></td><td><b>10,362</b></td><td><b>5,689</b></td><td><b>43,365</b></td></tr>
+          </tbody>
+        </table>
+        <div class="tbl-note">DocTwin-Bench is rendered by both generators, DocTwin-Train by FLUX.2-klein only. Training pages are deduplicated against every test page by SHA-256 and perceptual hash.</div>
+      </div>
+    </details>
+
+    <figure class="fig wide reveal">
+      <a href="assets/teaser.png" target="_blank" rel="noopener"><img src="assets/teaser.png" width="2289" height="934" loading="lazy" alt="DocTwin overview: one page, its twin forgeries under three scopes and two generators, and the results of training on DocTwin."></a>
+      <figcaption>One page and its six forgeries (two generators × three scopes), the shared evaluation harness, and what training on DocTwin changes.</figcaption>
+    </figure>
+    <figure class="fig wide reveal">
+      <a href="assets/fig_data.png" target="_blank" rel="noopener"><img src="assets/fig_data.png" width="936" height="559" style="width:min(100%, 620px)" loading="lazy" alt="Share of planned forgeries that pass the OCR check, per corpus, attack scope and generator."></a>
+      <figcaption>Share of planned forgeries that pass the OCR check. The two generators pass on nearly the same pages, so most pages carry a matched pair of forgeries.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 03 ONE PAGE ============ -->
+<section id="models" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="num mono">03</div>
+      <h2>One page, fourteen models, the same two questions.</h2>
+      <p class="lead">Was the page altered? Which of four candidate fields was edited? An MLLM answers in words, a vision detector through its score and map, so both families are scored on the same items. Pick a forgery of the Figure 1 invoice and see what each model said about it and about its twin.</p>
+    </div>
+
+    <div class="ask reveal" id="ask">
+      <div class="ask-top">
+        <div class="seg" role="radiogroup" aria-label="Generator" id="ask-gen"></div>
+        <div class="seg" role="radiogroup" aria-label="Attack scope" id="ask-scope"></div>
+      </div>
+      <div class="ask-edit mono" id="ask-edit"></div>
+      <div class="ask-head mono"><span>Model</span><span>Score on twin → forgery</span><span>Forgery ranked above twin?</span><span>Field picked</span></div>
+      <div id="ask-rows"></div>
+      <p class="fine">Actual model outputs on this one test page (DocTwin-Det: seed 0). Scores are image scores for vision detectors and stated confidence for MLLMs; FakeShield, SIDA-7B and TextShield-R1 give only a class. DTD and ADCD-Net have no detection head and are read on localization only. For F1 there is no field question: the whole page is regenerated. One page is an anecdote; the tables below are over all 7,624 images.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 RESULTS ============ -->
+<section id="results" class="sec alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="num mono">04</div>
+      <h2>Zero-shot, generative document forgery is unsolved.</h2>
+      <p class="lead">Vision detectors are near chance at the page level, and the strongest MLLM, Claude Opus 5, flags one genuine page in three. A compact detector trained on DocTwin-Train reaches 0.87 AUC at a 6% false-alarm rate; fine-tuning lifts Qwen3-VL-8B from 41% to 75% localization.</p>
+    </div>
+
+    <div class="chart-card reveal">
+      <div class="chart-tools">
+        <div class="seg" role="radiogroup" aria-label="Metric" id="metric"></div>
+        <label class="sort mono">sort
+          <select id="sort"><option value="metric">by value</option><option value="table">table order</option></select>
+        </label>
+      </div>
+      <div class="legend mono" id="chart-legend"></div>
+      <div id="chart"></div>
+      <p class="fine" id="metric-note"></p>
+    </div>
+
+    <details class="tables reveal">
+      <summary>Full main results table</summary>
+      <div class="tbl-wrap"><table id="main-table"></table>
+      <div class="tbl-note">Detection AUC: each forgery against its own twin, per attack scope, averaged over the two generators; Avg is the mean of the six scope × generator cells. BA and FAR: balanced accuracy and false-alarm rate on genuine pages at the model's own decision. Localization: four-way choice of the edited field (%). * Mean of three seeds (s.d. 0.005 on Avg AUC, 0.6 points on localization).</div></div>
+    </details>
+
+    <div class="sub-results">
+      <div class="kicker mono dim">finding the field is not deciding the page</div>
+      <h3>The two families fail on opposite attacks.</h3>
+      <p class="muted">TruFor localizes the edited field better than any other zero-shot model while its page score is at chance: its map points at the right field but fires on almost every genuine page. Forensics-tuned MLLMs make a decision without a usable region, since they seldom draw a box. A regenerated page (F1) has no seam, and zero-shot vision detectors fall below chance on it, while MLLMs, which read the page, are strongest there. Coupled edits (F3) are the reverse: when the arithmetic still adds up, reading no longer exposes the edit.</p>
+      <figure class="fig wide"><a href="assets/fig_detect.png" target="_blank" rel="noopener"><img src="assets/fig_detect.png" width="2252" height="608" loading="lazy" alt="Detection AUC by attack scope and generator for every model."></a><figcaption>Detection by attack scope and generator. Filled and open markers (the two generators) almost coincide for every zero-shot model. Shaded rows are trained on DocTwin-Train.</figcaption></figure>
+      <figure class="fig wide"><a href="assets/fig_decision.png" target="_blank" rel="noopener"><img src="assets/fig_decision.png" width="909" height="632" loading="lazy" style="width:min(100%, 560px)" alt="Share of forgeries flagged against false-alarm rate for each MLLM."></a><figcaption>What MLLMs decide: share of forgeries flagged against false alarms on genuine pages. Fine-tuning on DocTwin-Train (orange) moves Qwen3-VL-8B off the chance line at a 10% false-alarm rate.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 TRAINING ============ -->
+<section id="training" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="num mono">05</div>
+      <h2>Twins show where training stops.</h2>
+      <p class="lead">Both trained models saw only FLUX.2-klein. Qwen-Image-Edit renders the same plans on the same pages, so switching the test generator changes nothing else.</p>
+    </div>
+
+    <div class="gap reveal" id="gap">
+      <div class="gap-top">
+        <span class="mono dim">test generator</span>
+        <div class="seg" role="radiogroup" aria-label="Test generator" id="gap-gen"></div>
+      </div>
+      <div class="gap-grid" id="gap-grid"></div>
+      <p class="fine" id="gap-note"></p>
+    </div>
+
+    <figure class="fig wide reveal">
+      <a href="assets/fig_transfer.png" target="_blank" rel="noopener"><img src="assets/fig_transfer.png" width="2092" height="606" loading="lazy" alt="Seen generator, held-out generator and outside dataset for the trained models and zero-shot references."></a>
+      <figcaption>Seen generator, held-out generator, outside dataset. Right: detection on AIForge-Doc pairs, forged with two generators no model here was trained on (Gemini 2.5 Flash Image, Ideogram v2); DocTwin-Det reaches 0.77 AUC, against 0.74 for TruFor.</figcaption>
+    </figure>
+
+    <div class="sub-results">
+      <div class="kicker mono dim">better training data, not only more of it</div>
+      <h3>Train on one dataset, test on the other.</h3>
+      <p class="muted">The same detector, with the same settings, trained on 1,864 forgeries from each dataset. In-distribution numbers do not separate the datasets; the cross-dataset numbers do. Click a training set.</p>
+      <div class="xfer" id="xfer"></div>
+    </div>
+
+    <details class="tables reveal">
+      <summary>Full training-data table</summary>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Training data</th><th>Avg</th><th>Held-out</th><th>AIForge</th><th>Flagged untouched (%)</th><th>Flagged resized (%)</th><th>Loc. (%)</th></tr></thead>
+          <tbody>
+            <tr><td colspan="7" class="grp">Same detector, same size (1,864 forgeries)</td></tr>
+            <tr><td>AIForge-Doc-train</td><td>.555</td><td>.529</td><td>.928</td><td>5.7</td><td>6.8</td><td>37.4</td></tr>
+            <tr><td>DocTwin-Train</td><td>.816</td><td>.578</td><td>.672</td><td>10.2</td><td>7.1</td><td>67.1</td></tr>
+            <tr><td>half and half</td><td>.768</td><td>.552</td><td>.891</td><td>5.3</td><td>4.7</td><td>60.8</td></tr>
+            <tr><td colspan="7" class="grp">All of DocTwin-Train, one part of the recipe switched off</td></tr>
+            <tr><td>DocTwin-Det (full recipe)*</td><td>.873</td><td>.665</td><td>.769</td><td>6.8</td><td>4.5</td><td>80.4</td></tr>
+            <tr><td>&nbsp;&nbsp;matched negatives off</td><td>.860</td><td>.633</td><td>.757</td><td>10.9</td><td>11.5</td><td>79.8</td></tr>
+            <tr><td>&nbsp;&nbsp;OCR check off</td><td>.885</td><td>.687</td><td>.747</td><td>5.5</td><td>3.1</td><td>82.3</td></tr>
+            <tr><td colspan="7" class="grp">Half of the pages of DocTwin-Train</td></tr>
+            <tr><td>&nbsp;&nbsp;twin negatives</td><td>.837</td><td>.584</td><td>.713</td><td>9.9</td><td>5.1</td><td>75.6</td></tr>
+            <tr><td>&nbsp;&nbsp;negatives from other pages</td><td>.829</td><td>.600</td><td>.691</td><td>14.0</td><td>10.0</td><td>73.3</td></tr>
+          </tbody>
+        </table>
+        <div class="tbl-note"><i>Avg</i>: DocTwin-Bench. <i>Held-out</i>: spliced fields (F2, F3) from the held-out generator. <i>Flagged</i>: genuine pages flagged, untouched originals and resized twins. Without twin negatives the detector flags more genuine pages (up to twice as many) and transfers less to AIForge-Doc. Keeping renders that fail the OCR check inflates every DocTwin-Bench score but costs transfer, so the check stays.</div>
+      </div>
+    </details>
+
+    <div class="sub-results">
+      <div class="kicker mono dim">the document matters, and training evens it out</div>
+      <h3>A new document source costs far less than a new generator.</h3>
+      <p class="muted">Zero-shot localization maps swing by up to 89 points between corpora; the two trained models are the most even, including on SROIE and Ghega, which contribute no training pages. Leaving one training corpus out costs 0.02 to 0.08 AUC on it, against about 0.3 for a new generator on spliced fields.</p>
+      <figure class="fig wide" style="margin-top:24px"><a href="assets/fig_corpus.png" target="_blank" rel="noopener"><img src="assets/fig_corpus.png" width="1750" height="788" loading="lazy" alt="Localization accuracy per corpus, and the leave-one-corpus-out study."></a><figcaption>(a) Localization accuracy per corpus. (b) DocTwin-Det's detection AUC per corpus, and the leave-one-corpus-out study at equal training size.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 CODE ============ -->
+<section id="code" class="sec alt">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="num mono">06</div>
+      <h2>Run it.</h2>
+      <p class="lead">The release has DocTwin-Bench, DocTwin-Train, the frozen plans, the evaluation harness with runners for every baseline, and both trained models. DocILE pages are not redistributed; a script rebuilds them from your own DocILE copy.</p>
+    </div>
+    <div class="grid2 reveal">
+      <pre class="code"><span class="c"># get the code and the processed data</span>
+git clone https://github.com/UCSB-AI/DocTwin.git
+cd DocTwin && pip install -r requirements.txt
+bash scripts/setup_data.sh bench    <span class="c"># test set</span>
+bash scripts/setup_data.sh models   <span class="c"># DocTwin-Det, Qwen3-VL-8B LoRA</span>
+
+<span class="c"># or browse it</span>
+from datasets import load_dataset
+ds = load_dataset("rippleripple/DocTwin", "bench", split="test")</pre>
+      <pre class="code"><span class="c"># score a detector on DocTwin-Bench</span>
+python3 eval/baselines/run_doctwin_det.py \
+    --ckpt checkpoints/doctwin-det/seed0/best.pth \
+    --tag t1_flux_s0 --outputs output_core \
+    --ids eval/core_entries.txt --gpu 0
+python3 eval/metrics.py output_core/results_t1_flux_s0.json \
+    --ids eval/core_entries.txt
+
+<span class="c"># ask an MLLM the same two questions</span>
+python3 eval/baselines/run_mllm.py --model claude-opus-5 \
+    --provider anthropic --task detect --outputs output_core \
+    --ids eval/core_entries.txt</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BIBTEX ============ -->
+<section id="bibtex" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="num mono">07</div>
+      <h2>Citation</h2>
+    </div>
+    <div class="bib reveal">
+      <button class="copy" type="button" id="copy">Copy</button>
+      <pre class="code" id="bib-text">@article{yan2026doctwin,
+  title   = {DocTwin: A Paired, Factorized Dataset for Generative Document Forgery Detection},
+  author  = {Yan, Qianqi and Chen, Richard Y. and Zhang, Chi and Cociorva, Daniel and Wang, Xin Eric},
+  journal = {arXiv preprint arXiv:XXXX.XXXXX},
+  year    = {2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    DocTwin · UC Santa Barbara and Amazon · Code under Apache 2.0; pages and forgeries remain under each source corpus's terms. Released to measure and train forgery detectors.
+  </div>
+</footer>
+
+</body>
+</html>
