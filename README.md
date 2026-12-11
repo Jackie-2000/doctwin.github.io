@@ -19,4 +19,4 @@ python3 -m http.server 8000
 
 then open <http://localhost:8000/>.
 
-Paper: <https://arxiv.org/abs/XXXX.XXXXX> · Code: <https://github.com/UCSB-AI/DocTwin> · Data: <https://huggingface.co/datasets/rippleripple/DocTwin>
+Paper: <https://arxiv.org/abs/2612.17277> · Code: <https://github.com/UCSB-AI/DocTwin> · Data: <https://huggingface.co/datasets/rippleripple/DocTwin>
